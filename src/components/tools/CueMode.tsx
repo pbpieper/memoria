@@ -1,6 +1,6 @@
-import { useState, useMemo, useRef } from 'react'
+import { useState, useMemo } from 'react'
 import { useSkitContext } from '@/context/SkitContext'
-import { useCreativeHub } from '@/hooks/useCreativeHub'
+import { speak, stopSpeaking, speechAvailable } from '@/services/speech'
 import { SciencePanel } from '@/components/molecules/SciencePanel'
 import { colors } from '@/design/tokens'
 import type { FlatLine } from '@/types/skit'
@@ -9,28 +9,21 @@ import { PRECISE_TYPING } from '@/lib/words'
 
 export function CueMode() {
   const { flatLines, speakers } = useSkitContext()
-  const { available, speak } = useCreativeHub()
   const [role, setRole] = useState(speakers[0])
   const [lineIdx, setLineIdx] = useState(0)
   const [showLine, setShowLine] = useState(false)
   const [input, setInput] = useState('')
   const [speaking, setSpeaking] = useState(false)
-  const audioRef = useRef<HTMLAudioElement | null>(null)
 
   const handleSpeak = async (text: string) => {
-    if (speaking) { audioRef.current?.pause(); setSpeaking(false); return }
+    if (speaking) { stopSpeaking(); setSpeaking(false); return }
     setSpeaking(true)
     try {
-      const url = await speak(text)
-      if (audioRef.current) audioRef.current.pause()
-      const audio = new Audio(url)
-      audioRef.current = audio
-      audio.onended = () => setSpeaking(false)
-      audio.play()
+      await speak(text)
     } catch {
-      toast.error('TTS unavailable')
-      setSpeaking(false)
+      toast.error('Reading aloud is not supported in this browser')
     }
+    setSpeaking(false)
   }
 
   const myLines = useMemo(() => {
@@ -73,7 +66,7 @@ export function CueMode() {
                   <p className="text-[11px] text-[var(--color-text-secondary)] mb-0.5 uppercase">Cue ({cur.cue.speaker}):</p>
                   <p className="text-[var(--color-gray-700)] italic m-0 leading-relaxed">"{cur.cue.text}"</p>
                 </div>
-                {available && (
+                {speechAvailable && (
                   <button onClick={() => handleSpeak(cur.cue!.text)}
                     className="ml-2 px-2 py-1 rounded-md border border-[var(--color-gray-300)] bg-[var(--color-gray-100)] text-[10px] text-[var(--color-gray-600)] cursor-pointer shrink-0">
                     {speaking ? '⏹' : '🔊'} Hear
@@ -97,7 +90,7 @@ export function CueMode() {
             <div className="mt-2.5 p-3.5 bg-[var(--color-green-faded)] rounded-xl border-l-[3px] border-[var(--color-green-main)]">
               <div className="flex justify-between items-start">
                 <p className="m-0 text-[var(--color-green-dark)] leading-relaxed">"{cur.line.text}"</p>
-                {available && (
+                {speechAvailable && (
                   <button onClick={() => handleSpeak(cur.line.text)}
                     className="ml-2 px-2 py-1 rounded-md border border-[var(--color-green-light)] bg-[var(--color-green-faded)] text-[10px] text-[var(--color-green-dark)] cursor-pointer shrink-0">
                     🔊 Hear

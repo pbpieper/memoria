@@ -4,7 +4,6 @@ import { Button } from '@/components/atoms/Button'
 import { InlineTags } from '@/components/molecules/InlineTags'
 import { parseSkitFromText } from '@/data/skit-parser'
 import { useServices } from '@/services/ServiceProvider'
-import { useCreativeHub } from '@/hooks/useCreativeHub'
 import toast from 'react-hot-toast'
 
 interface Props {
@@ -15,34 +14,15 @@ interface Props {
 
 export function SkitImporter({ open, onClose, onCreated }: Props) {
   const { skitService } = useServices()
-  const { available: hubAvailable, askLLM } = useCreativeHub()
   const [raw, setRaw] = useState('')
   const [title, setTitle] = useState('')
   const [tags, setTags] = useState<string[]>([])
   const [preview, setPreview] = useState<ReturnType<typeof parseSkitFromText> | null>(null)
-  const [enhancing, setEnhancing] = useState(false)
 
   const handlePreview = () => {
     if (!raw.trim()) return
     const parsed = parseSkitFromText(raw, { title: title || undefined })
     setPreview(parsed)
-  }
-
-  const handleSmartFormat = async () => {
-    if (!raw.trim()) return
-    setEnhancing(true)
-    try {
-      const response = await askLLM(
-        `Format this text as a performance script. Identify speakers and label them with "SPEAKER:" prefix. Separate logical sections with blank lines. Keep the original text exactly — only add speaker labels and formatting. If speakers are already labeled, clean up formatting.\n\nText:\n${raw}`,
-        { system: 'You are a script formatting assistant. Output ONLY the formatted script text, nothing else.' }
-      )
-      setRaw(response)
-      toast.success('Script formatted by AI')
-    } catch {
-      toast.error('LLM unavailable — format manually')
-    } finally {
-      setEnhancing(false)
-    }
   }
 
   const handleCreate = async () => {
@@ -93,11 +73,6 @@ export function SkitImporter({ open, onClose, onCreated }: Props) {
             className="px-3 py-2 rounded-lg border-2 border-[var(--color-border)] bg-[var(--color-surface)] text-sm font-mono text-[var(--color-text-primary)] resize-y"
           />
           <div className="flex gap-2">
-            {hubAvailable && (
-              <Button variant="secondary" onClick={handleSmartFormat} disabled={!raw.trim() || enhancing}>
-                {enhancing ? 'Formatting...' : 'AI Format'}
-              </Button>
-            )}
             <Button onClick={handlePreview} disabled={!raw.trim()}>
               Preview
             </Button>

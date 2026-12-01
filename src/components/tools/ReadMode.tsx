@@ -1,8 +1,8 @@
-import { useState, useRef, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import { useSkitContext } from '@/context/SkitContext'
 import { useApp } from '@/context/AppContext'
 import { useServices } from '@/services/ServiceProvider'
-import { useCreativeHub } from '@/hooks/useCreativeHub'
+import { speak, stopSpeaking, speechAvailable } from '@/services/speech'
 import { useDebouncedSave } from '@/hooks/useDebouncedSave'
 import { SciencePanel } from '@/components/molecules/SciencePanel'
 import { InlineTags } from '@/components/molecules/InlineTags'
@@ -13,12 +13,11 @@ export function ReadMode() {
   const { chunks, skitId, tags } = useSkitContext()
   const { refreshLibrary, skitLibrary } = useApp()
   const { skitService } = useServices()
-  const { available, speak } = useCreativeHub()
   const [revealed, setRevealed] = useState<Set<string>>(new Set())
   const [speaking, setSpeaking] = useState<string | null>(null)
   const [editMode, setEditMode] = useState(false)
   const [editedChunks, setEditedChunks] = useState<Chunk[] | null>(null)
-  const audioRef = useRef<HTMLAudioElement | null>(null)
+  useEffect(() => () => stopSpeaking(), [])
 
   const currentSkit = skitLibrary.find(s => s.id === skitId)
   const displayChunks = editedChunks ?? chunks
@@ -32,24 +31,20 @@ export function ReadMode() {
     1500,
   )
 
+  // Read a line aloud with this device's own voice
   const handleSpeak = async (key: string, text: string) => {
     if (speaking === key) {
-      audioRef.current?.pause()
+      stopSpeaking()
       setSpeaking(null)
       return
     }
     setSpeaking(key)
     try {
-      const url = await speak(text)
-      if (audioRef.current) audioRef.current.pause()
-      const audio = new Audio(url)
-      audioRef.current = audio
-      audio.onended = () => setSpeaking(null)
-      audio.play()
+      await speak(text)
     } catch {
-      toast.error('TTS unavailable')
-      setSpeaking(null)
+      toast.error('Reading aloud is not supported in this browser')
     }
+    setSpeaking(current => (current === key ? null : current))
   }
 
   const toggle = (key: string) => {
@@ -201,9 +196,9 @@ export function ReadMode() {
 
                 {!editMode && (
                   <>
-                    {available && (
+                    {speechAvailable && (
                       <button
-                        onClick={() => handleSpeak(`${chunk.id}-${li}`, `${line.speaker}: ${line.text}`)}
+                        onClick={() => handleSpeak(`${chunk.id}-${li}`, line.text)}
                         className="text-[10px] mt-1 mr-2 px-2 py-0.5 rounded-md border border-[var(--color-gray-300)] bg-[var(--color-gray-100)] text-[var(--color-gray-600)] cursor-pointer"
                       >
                         {speaking === `${chunk.id}-${li}` ? '⏹ Stop' : '🔊 Hear'}

@@ -13,7 +13,7 @@ import type {
 
 // Local implementations
 import { LocalSkitService } from '@/services/local/LocalSkitService'
-import { ApiProgressService } from '@/services/ApiProgressService'
+import { LocalProgressService } from '@/services/local/LocalProgressService'
 import { LocalUserService } from '@/services/local/LocalUserService'
 import { LocalStarService } from '@/services/local/LocalStarService'
 import { LocalGoalService } from '@/services/local/LocalGoalService'
@@ -64,7 +64,7 @@ function createFeedbackService(): IFeedbackService {
 function createLocalServices(): Services {
   return {
     skitService: new LocalSkitService(),
-    progressService: new ApiProgressService(),
+    progressService: new LocalProgressService(),
     userService: new LocalUserService(),
     starService: new LocalStarService(),
     goalService: new LocalGoalService(),

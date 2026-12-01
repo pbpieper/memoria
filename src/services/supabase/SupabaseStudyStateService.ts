@@ -54,7 +54,7 @@ function earliest(a: string | null, b: string | null): string | null {
  * onto this device. The first pull also uploads what this device already had.
  */
 export class SupabaseStudyStateService extends LocalStudyStateService {
-  private noteTimers = new Map<string, number>()
+  readonly syncsToAccount: boolean = true
 
   private upsert(userId: string, skitId: string, fields: Partial<Omit<Row, 'skit_id'>>): void {
     writeQueue.enqueue({
@@ -113,18 +113,19 @@ export class SupabaseStudyStateService extends LocalStudyStateService {
     notifyStudyStateChanged()
   }
 
+  saveNotesDraft(skitId: string, notes: string): void {
+    // Device only: the synced marker stays put, so the next sync still uploads an unsaved draft
+    studyStateCache.setNotes(skitId, notes)
+  }
+
   saveNotes(skitId: string, notes: string): void {
     super.saveNotes(skitId, notes)
-    // Typing saves on every key: send to the account once typing pauses.
-    // The synced marker moves only when the note is actually queued for the account,
-    // so closing the tab mid-pause keeps this device's version on the next sync.
-    const pending = this.noteTimers.get(skitId)
-    if (pending !== undefined) clearTimeout(pending)
-    this.noteTimers.set(skitId, window.setTimeout(() => {
-      this.noteTimers.delete(skitId)
-      studyStateCache.setSyncedNotes(skitId, notes)
-      void this.send(skitId, { notes })
-    }, 800))
+    studyStateCache.setSyncedNotes(skitId, notes)
+    void this.send(skitId, { notes })
+  }
+
+  getSavedNotes(skitId: string): string {
+    return studyStateCache.getSyncedNotes(skitId) ?? studyStateCache.getNotes(skitId)
   }
 
   saveGuide(skitId: string, guide: GuideProgress): void {

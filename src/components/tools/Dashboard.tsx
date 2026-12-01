@@ -1,8 +1,15 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useUser } from '@/context/UserContext'
 import { colors } from '@/design/tokens'
-import * as api from '@/services/progressApi'
-import type { DashboardData, DailyStat } from '@/services/progressApi'
+
+// Shapes kept for when practice stats come back from Memoria's own data (the old local backend is gone)
+interface DailyStat { date: string; session_count: number; tools_used: number; skits_practiced: number; total_seconds: number; tool_list: string }
+interface DashboardData {
+  streak: { current: number; longest: number; total_days: number }
+  daily_stats: DailyStat[]
+  all_progress: { skit_id: string; chunk_mastered: number[]; recall_scores: Record<string, string>; chain_completed: number[]; flashcard_correct: number; flashcard_wrong: number; updated_at: string }[]
+  recent_sessions: { id: number; skit_id: string; tool_id: string; started_at: string; ended_at: string | null; duration_seconds: number | null }[]
+}
 
 function formatDuration(seconds: number): string {
   if (seconds < 60) return `${Math.round(seconds)}s`
@@ -93,18 +100,9 @@ function MonthChart({ stats }: { stats: DailyStat[] }) {
 
 export function Dashboard() {
   const { user } = useUser()
-  const [data, setData] = useState<DashboardData | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (!user) return
-    setLoading(true)
-    api.getDashboard(user.id)
-      .then(setData)
-      .catch(e => setError(e.message))
-      .finally(() => setLoading(false))
-  }, [user])
+  const [data] = useState<DashboardData | null>(null)
+  const loading = false
+  const error: string | null = user ? 'unavailable' : null
 
   if (loading) {
     return (
@@ -118,10 +116,7 @@ export function Dashboard() {
     return (
       <div className="text-center py-12">
         <p className="text-sm text-[var(--color-text-secondary)]">
-          Dashboard requires the creative-hub backend.
-        </p>
-        <p className="text-xs text-[var(--color-text-muted)] mt-2">
-          Start it: ~/Projects/creative-hub/scripts/start_services.sh all
+          Practice stats will come back with the new practice engine.
         </p>
       </div>
     )

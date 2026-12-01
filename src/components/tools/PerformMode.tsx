@@ -1,43 +1,14 @@
 import { useState, useEffect, useRef } from 'react'
 import { useSkitContext } from '@/context/SkitContext'
-import { useCreativeHub } from '@/hooks/useCreativeHub'
 import { SciencePanel } from '@/components/molecules/SciencePanel'
 import { colors } from '@/design/tokens'
-import toast from 'react-hot-toast'
 
 export function PerformMode() {
-  const { flatLines, skitTitle } = useSkitContext()
-  const { available, generateAudio } = useCreativeHub()
+  const { flatLines } = useSkitContext()
   const [running, setRunning] = useState(false)
   const [elapsed, setElapsed] = useState(0)
   const [showScript, setShowScript] = useState(false)
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
-  const [ambientUrl, setAmbientUrl] = useState<string | null>(null)
-  const [loadingAmbient, setLoadingAmbient] = useState(false)
-  const ambientRef = useRef<HTMLAudioElement | null>(null)
-
-  const handleAmbient = async () => {
-    if (ambientRef.current) { ambientRef.current.pause(); ambientRef.current = null; setAmbientUrl(null); return }
-    setLoadingAmbient(true)
-    try {
-      const url = await generateAudio(`Soft ambient background music for a stage performance rehearsal of "${skitTitle}". Gentle, focused, minimal, no lyrics`, 30)
-      setAmbientUrl(url)
-      const audio = new Audio(url)
-      audio.loop = true
-      audio.volume = 0.3
-      ambientRef.current = audio
-      audio.play()
-      toast.success('Ambient audio playing')
-    } catch {
-      toast.error('Audio generation failed')
-    } finally {
-      setLoadingAmbient(false)
-    }
-  }
-
-  // Cleanup on unmount
-  useEffect(() => () => { ambientRef.current?.pause() }, [])
-
   useEffect(() => {
     if (running) intervalRef.current = setInterval(() => setElapsed(e => e + 1), 1000)
     else if (intervalRef.current) clearInterval(intervalRef.current)
@@ -58,13 +29,6 @@ export function PerformMode() {
         <button onClick={() => { setRunning(false); setElapsed(0) }}
           className="px-4.5 py-3 rounded-xl border-none bg-[var(--color-gray-200)] text-[var(--color-gray-700)] text-sm font-semibold cursor-pointer">Reset</button>
         <span className="text-[28px] font-mono font-bold text-[var(--color-green-dark)]">{fmt(elapsed)}</span>
-        {available && (
-          <button onClick={handleAmbient} disabled={loadingAmbient}
-            className="px-3 py-1.5 rounded-lg border border-[var(--color-border)] text-[11px] font-semibold cursor-pointer disabled:opacity-50"
-            style={{ background: ambientUrl ? colors.pinkFaded : colors.gray100, color: ambientUrl ? colors.pinkDark : colors.gray600 }}>
-            {loadingAmbient ? 'Generating...' : ambientUrl ? '🔇 Stop Music' : '🎵 Ambient'}
-          </button>
-        )}
       </div>
       <button onClick={() => setShowScript(!showScript)}
         className="px-4.5 py-2 rounded-xl border-none text-[13px] font-semibold cursor-pointer mb-3"

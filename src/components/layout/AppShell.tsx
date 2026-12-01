@@ -4,7 +4,6 @@ import { useSkitContext } from '@/context/SkitContext'
 import { useGoal } from '@/context/GoalContext'
 import { useTheme } from '@/design/theme'
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
-import { useSessionTracker } from '@/hooks/useSessionTracker'
 import { useServices } from '@/services/ServiceProvider'
 import { ACTIVE_TOOLS } from '@/data/methods'
 import { recordPracticed } from '@/services/local/practiceLog'
@@ -103,7 +102,6 @@ export function AppShell() {
   useEffect(() => {
     if (view === 'practice' && currentSkitId) recordPracticed(currentSkitId)
   }, [view, currentSkitId, activeTool])
-  useSessionTracker()
 
   const handleOpenSkit = useCallback((_skit: Skit) => {
     setView('practice')

@@ -83,8 +83,16 @@ export interface IFeedbackService {
 export interface IStudyStateService {
   /** Bring the account's copy onto this device (no-op when signed out). */
   pull(): Promise<void>
+  /** What is in the notes box (saved or not). */
   getNotes(skitId: string): string
+  /** Keep what is typed on this device so nothing is lost; not sent to the account. */
+  saveNotesDraft(skitId: string, notes: string): void
+  /** The Save button: keep it, and send it to the account when signed in. */
   saveNotes(skitId: string, notes: string): void
+  /** The notes as last saved, to show "Saved" vs "Not saved yet". */
+  getSavedNotes(skitId: string): string
+  /** True when saves reach the account; false when they stay on this device. */
+  readonly syncsToAccount: boolean
   getGuide(skitId: string): Record<number, boolean>
   saveGuide(skitId: string, guide: Record<number, boolean>): void
   /** The day this text's study started; set to today the first time it is asked for. */

@@ -10,6 +10,7 @@ const NOTES_PREFIX = 'skit-notes-'
 const GUIDE_PREFIX = 'skit-trainer-guide-'
 const START_PREFIX = 'skit-study-start-'
 const SYNCED_NOTES_PREFIX = 'skit-notes-synced-'
+const SAVED_NOTES_PREFIX = 'skit-notes-saved-'
 
 export type GuideProgress = Record<number, boolean>
 
@@ -35,6 +36,14 @@ export const studyStateCache = {
   },
   setSyncedNotes(skitId: string, notes: string): void {
     write(SYNCED_NOTES_PREFIX + skitId, notes)
+  },
+
+  /** The notes as last saved with the Save button on this device (signed out). null = saved before the button existed. */
+  getSavedNotes(skitId: string): string | null {
+    return read(SAVED_NOTES_PREFIX + skitId)
+  },
+  setSavedNotes(skitId: string, notes: string): void {
+    write(SAVED_NOTES_PREFIX + skitId, notes)
   },
 
   getGuide(skitId: string): GuideProgress {
@@ -63,7 +72,7 @@ export const studyStateCache = {
     try {
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i) ?? ''
-        if (key.startsWith(SYNCED_NOTES_PREFIX)) continue
+        if (key.startsWith(SYNCED_NOTES_PREFIX) || key.startsWith(SAVED_NOTES_PREFIX)) continue
         for (const prefix of [NOTES_PREFIX, GUIDE_PREFIX, START_PREFIX]) {
           if (key.startsWith(prefix)) ids.add(key.slice(prefix.length))
         }

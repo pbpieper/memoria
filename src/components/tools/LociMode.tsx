@@ -1,10 +1,8 @@
 import { useState } from 'react'
 import { useSkitContext } from '@/context/SkitContext'
-import { useCreativeHub } from '@/hooks/useCreativeHub'
 import { SciencePanel } from '@/components/molecules/SciencePanel'
 import { colors } from '@/design/tokens'
 import clsx from 'clsx'
-import toast from 'react-hot-toast'
 
 interface PalaceStop {
   scene: string
@@ -17,12 +15,10 @@ interface PalaceStop {
 
 export function LociMode() {
   const { chunks, palaceImages } = useSkitContext()
-  const { available, generateImage } = useCreativeHub()
   const [stop, setStop] = useState(0)
   const [showText, setShowText] = useState(false)
   const [imgError, setImgError] = useState<Set<number>>(new Set())
   const [view, setView] = useState<'walk' | 'build'>('walk')
-  const [generating, setGenerating] = useState<Set<number>>(new Set())
 
   const [custom, setCustom] = useState<Record<number, PalaceStop>>(() => {
     const init: Record<number, PalaceStop> = {}
@@ -44,24 +40,6 @@ export function LociMode() {
 
   const updateCustom = (stopIdx: number, field: keyof PalaceStop, val: string | string[]) => {
     setCustom(prev => ({ ...prev, [stopIdx]: { ...prev[stopIdx], [field]: val } }))
-  }
-
-  const handleGenerateImage = async (stopIdx: number) => {
-    const s = custom[stopIdx]
-    const sceneDesc = s.scene || `${chunks[stopIdx].label}: ${s.selectedPhrases.slice(0, 2).join('. ')}`
-    if (!sceneDesc.trim()) { toast.error('Add a scene description first'); return }
-    setGenerating(prev => new Set(prev).add(stopIdx))
-    try {
-      const prompt = `Memory palace scene: ${sceneDesc}. Vivid, dreamlike, highly memorable, surreal details, warm lighting, wide angle`
-      const url = await generateImage(prompt, { width: 1024, height: 576 })
-      updateCustom(stopIdx, 'imageUrl', url)
-      setImgError(prev => { const n = new Set(prev); n.delete(stopIdx); return n })
-      toast.success(`Image generated for stop ${stopIdx + 1}`)
-    } catch (err) {
-      toast.error(`Image failed: ${err instanceof Error ? err.message : 'Unknown error'}`)
-    } finally {
-      setGenerating(prev => { const n = new Set(prev); n.delete(stopIdx); return n })
-    }
   }
 
   const togglePhrase = (stopIdx: number, phrase: string) => {
@@ -105,14 +83,7 @@ export function LociMode() {
             <label className="text-[11px] font-bold text-[var(--color-text-secondary)] uppercase tracking-wider">Scene Image</label>
             <div className="flex gap-2 mt-1">
               <input type="text" value={pal.imageUrl} onChange={e => { updateCustom(stop, 'imageUrl', e.target.value); setImgError(p => { const n = new Set(p); n.delete(stop); return n }) }}
-                placeholder="https://... or generate below" className="flex-1 p-2 rounded-lg border border-[var(--color-green-light)] text-xs outline-none" />
-              {available && (
-                <button onClick={() => handleGenerateImage(stop)} disabled={generating.has(stop)}
-                  className="px-3 py-1.5 rounded-lg border-none text-[11px] font-bold cursor-pointer text-white disabled:opacity-50"
-                  style={{ background: generating.has(stop) ? colors.gray400 : colors.greenMain }}>
-                  {generating.has(stop) ? 'Generating...' : 'AI Generate'}
-                </button>
-              )}
+                placeholder="https://... (paste an image link)" className="flex-1 p-2 rounded-lg border border-[var(--color-green-light)] text-xs outline-none" />
             </div>
             {pal.imageUrl && !imgError.has(stop) && (
               <div className="mt-1.5 rounded-lg overflow-hidden h-[100px]">

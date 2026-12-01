@@ -30,9 +30,9 @@ Vite + React 19 + TypeScript + Tailwind v4. Env: `VITE_SUPABASE_URL`, `VITE_SUPA
 
 - `src/services/`: components never call localStorage or Supabase directly; they use `useServices()`. `ServiceProvider.tsx` swaps local ↔ Supabase services on sign-in/out. Exceptions, device-only on purpose: theme, the AuthGuard choice, the unsent feedback draft, the What's New "seen" marker.
 - Notes and Study Guide progress: `studyStateService`. Screens read the device copy (`services/local/studyStateCache.ts`, instant); signed in, saves also go to `mem_skit_state` and `pull()` on sign-in merges both ways (never drops a note). `useStudyStateVersion()` re-renders after a pull.
-- Creative Hub is off on the live site: only `npm run dev` or `VITE_CREATIVE_HUB=1` contacts localhost:8420 (`HUB_ENABLED` in `creativeHub.ts`).
+- Notes box: typing keeps a draft on the device (`saveNotesDraft`); the Save button commits (`saveNotes`) and shows saved / not saved yet.
+- Read aloud uses the browser's own voices (`src/services/speech.ts`). No local backend: Creative Hub was removed (Dec 2026).
 - `src/components/auth/`: `AuthGuard` (choice screen: "Sign in to sync" or "Continue without account", saved on this device only), `AccountButton` in the header (sign in / sign out). `dataMigration.ts` copies local data to the account once at first sign-in.
 - `src/components/tools/`: practice tools. To add one: create the component, add it to `METHODS` in `src/data/methods.ts`, add the id to `ToolId` in `src/types/tools.ts`, add a case in `AppShell.tsx`'s tool switch, and add the id to `ACTIVE_TOOL_IDS` in `methods.ts` or it won't show. Hidden tools keep their code; `HIDDEN_TOOL_REDIRECT` sends old links to a shown tool.
 - `src/data/skit-parser.ts`: `parseSkitFromText()`, where `SPEAKER: line` marks speakers and blank lines split chunks.
 - `supabase/migrations/`: schema for Memoria's tables. `skits.id` is TEXT with no default, so the client generates it.
-- Optional: Creative Hub (local AI backend, localhost:8420, `src/services/creativeHub.ts`) for TTS/images/LLM; the app works without it, and the live site never contacts it.

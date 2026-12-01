@@ -26,6 +26,9 @@ export function NotesPanel() {
   const [open, setOpen] = useState(false)
   const [tab, setTab] = useState<Tab>('skit')
   const [notes, setNotes] = useState(() => studyStateService.getNotes(currentSkitId))
+  const [savedNotes, setSavedNotes] = useState(() => studyStateService.getSavedNotes(currentSkitId))
+  const [justSaved, setJustSaved] = useState(false)
+  const notesUnsaved = notes !== savedNotes
   const [appFeedback, setAppFeedback] = useState(loadAppFeedback)
   const [sendState, setSendState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle')
   const [sent, setSent] = useState<SentNote[]>(() => feedbackService.history())
@@ -51,12 +54,22 @@ export function NotesPanel() {
   // Reload skit notes when skit changes
   useEffect(() => {
     setNotes(studyStateService.getNotes(currentSkitId))
+    setSavedNotes(studyStateService.getSavedNotes(currentSkitId))
+    setJustSaved(false)
   }, [currentSkitId, syncVersion, studyStateService])
 
-  // Save as you type, under the text the note belongs to
+  // Typing keeps a draft on this device (nothing is lost); Save commits it
   const changeNotes = (value: string) => {
     setNotes(value)
-    if (currentSkitId) studyStateService.saveNotes(currentSkitId, value)
+    setJustSaved(false)
+    if (currentSkitId) studyStateService.saveNotesDraft(currentSkitId, value)
+  }
+
+  const saveNotes = () => {
+    if (!currentSkitId || !notesUnsaved) return
+    studyStateService.saveNotes(currentSkitId, notes)
+    setSavedNotes(notes)
+    setJustSaved(true)
   }
 
   // Auto-save app feedback
@@ -100,7 +113,7 @@ export function NotesPanel() {
                       : 'bg-transparent text-[var(--color-text-muted)] border-transparent hover:text-[var(--color-text-secondary)]',
                   )}
                 >
-                  This Skit
+                  This Text
                 </button>
                 <button
                   onClick={() => setTab('app')}
@@ -120,11 +133,23 @@ export function NotesPanel() {
                   <textarea
                     value={notes}
                     onChange={e => changeNotes(e.target.value)}
-                    placeholder="Notes about this skit — interpretations, cues, performance ideas..."
-                    className="w-full min-h-[100px] p-2.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] text-[13px] leading-relaxed text-[var(--color-text)] resize-y focus:outline-none focus:border-[var(--color-green-main)]"
+                    placeholder="Notes about this text — meaning, cues, what keeps tripping you up..."
+                    className="w-full min-h-[100px] p-2.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] text-[16px] leading-relaxed text-[var(--color-text)] resize-y focus:outline-none focus:border-[var(--color-green-main)]"
                   />
-                  <div className="text-[10px] text-[var(--color-text-muted)] mt-1 text-right">
-                    {notes.length} chars
+                  <div className="flex items-center justify-between gap-2 mt-1.5">
+                    <span className="text-[10px] text-[var(--color-text-muted)]">
+                      {notesUnsaved ? 'Not saved yet. Your draft stays on this device until you press Save.'
+                        : justSaved ? (studyStateService.syncsToAccount ? 'Saved to your account.' : 'Saved on this device.')
+                        : studyStateService.syncsToAccount ? 'Saved notes follow your account to every device.'
+                        : 'Saved on this device only. Sign in to keep notes on every device.'}
+                    </span>
+                    <button
+                      onClick={saveNotes}
+                      disabled={!notesUnsaved}
+                      className="px-3 py-1 rounded-lg border-none bg-[var(--color-green-main)] text-white text-[12px] font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-default"
+                    >
+                      {justSaved && !notesUnsaved ? 'Saved' : 'Save'}
+                    </button>
                   </div>
                 </>
               ) : (
