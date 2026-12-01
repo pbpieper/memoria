@@ -78,3 +78,16 @@ export interface IFeedbackService {
   /** Notes sent from this device, oldest first. */
   history(): SentNote[]
 }
+
+/** Per-text notes and Study Guide progress. Reads are instant (device copy); saves sync when signed in. */
+export interface IStudyStateService {
+  /** Bring the account's copy onto this device (no-op when signed out). */
+  pull(): Promise<void>
+  getNotes(skitId: string): string
+  saveNotes(skitId: string, notes: string): void
+  getGuide(skitId: string): Record<number, boolean>
+  saveGuide(skitId: string, guide: Record<number, boolean>): void
+  /** The day this text's study started; set to today the first time it is asked for. */
+  getStudyStart(skitId: string): string
+  saveStudyStart(skitId: string, date: string): void
+}

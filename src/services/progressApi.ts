@@ -3,6 +3,8 @@
  * Endpoints: /trainer/progress, /trainer/sessions, /trainer/stats, /trainer/streak
  */
 
+import { HUB_ENABLED } from '@/services/creativeHub'
+
 const BASE_URL = 'http://localhost:8420'
 
 async function get<T>(path: string): Promise<T> {
@@ -116,6 +118,7 @@ export async function getDashboard(userId: string): Promise<DashboardData> {
 }
 
 export async function isProgressApiAvailable(): Promise<boolean> {
+  if (!HUB_ENABLED) return false
   try {
     await fetch(`${BASE_URL}/health`, { signal: AbortSignal.timeout(2000) })
     return true

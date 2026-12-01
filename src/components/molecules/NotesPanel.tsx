@@ -3,24 +3,17 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useApp } from '@/context/AppContext'
 import { useServices } from '@/services/ServiceProvider'
 import { FEEDBACK_MAX_CHARS, type SentNote } from '@/services/types'
+import { useStudyStateVersion } from '@/services/useStudyStateVersion'
 import clsx from 'clsx'
 
-function loadSkitNotes(skitId: string): string {
-  try { return localStorage.getItem(`skit-notes-${skitId}`) || '' }
-  catch { return '' }
-}
-
-function saveSkitNotes(skitId: string, notes: string): void {
-  localStorage.setItem(`skit-notes-${skitId}`, notes)
-}
-
+// The unsent feedback draft stays on this device on purpose (it is not account data)
 function loadAppFeedback(): string {
   try { return localStorage.getItem('skit-trainer-feedback') || '' }
   catch { return '' }
 }
 
 function saveAppFeedback(feedback: string): void {
-  localStorage.setItem('skit-trainer-feedback', feedback)
+  try { localStorage.setItem('skit-trainer-feedback', feedback) } catch { /* not fatal */ }
 }
 
 
@@ -28,10 +21,11 @@ type Tab = 'skit' | 'app'
 
 export function NotesPanel() {
   const { currentSkitId, activeTool, skitLibrary } = useApp()
-  const { feedbackService } = useServices()
+  const { feedbackService, studyStateService } = useServices()
+  const syncVersion = useStudyStateVersion()
   const [open, setOpen] = useState(false)
   const [tab, setTab] = useState<Tab>('skit')
-  const [notes, setNotes] = useState(() => loadSkitNotes(currentSkitId))
+  const [notes, setNotes] = useState(() => studyStateService.getNotes(currentSkitId))
   const [appFeedback, setAppFeedback] = useState(loadAppFeedback)
   const [sendState, setSendState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle')
   const [sent, setSent] = useState<SentNote[]>(() => feedbackService.history())
@@ -56,13 +50,14 @@ export function NotesPanel() {
 
   // Reload skit notes when skit changes
   useEffect(() => {
-    setNotes(loadSkitNotes(currentSkitId))
-  }, [currentSkitId])
+    setNotes(studyStateService.getNotes(currentSkitId))
+  }, [currentSkitId, syncVersion, studyStateService])
 
-  // Auto-save skit notes
-  useEffect(() => {
-    if (currentSkitId) saveSkitNotes(currentSkitId, notes)
-  }, [notes, currentSkitId])
+  // Save as you type, under the text the note belongs to
+  const changeNotes = (value: string) => {
+    setNotes(value)
+    if (currentSkitId) studyStateService.saveNotes(currentSkitId, value)
+  }
 
   // Auto-save app feedback
   useEffect(() => {
@@ -124,7 +119,7 @@ export function NotesPanel() {
                 <>
                   <textarea
                     value={notes}
-                    onChange={e => setNotes(e.target.value)}
+                    onChange={e => changeNotes(e.target.value)}
                     placeholder="Notes about this skit — interpretations, cues, performance ideas..."
                     className="w-full min-h-[100px] p-2.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] text-[13px] leading-relaxed text-[var(--color-text)] resize-y focus:outline-none focus:border-[var(--color-green-main)]"
                   />

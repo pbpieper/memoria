@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useApp } from '@/context/AppContext'
 import { useSkitContext } from '@/context/SkitContext'
+import { useServices } from '@/services/ServiceProvider'
+import { useStudyStateVersion } from '@/services/useStudyStateVersion'
 import type { ToolId } from '@/types/tools'
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -146,50 +148,9 @@ export const STUDY_STEPS: {
   },
 ]
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   GUIDE PROGRESS — localStorage persistence (per-skit)
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-const GUIDE_STORAGE = 'skit-trainer-guide'
-
-export function loadGuideProgress(skitId: string): Record<number, boolean> {
-  try {
-    const r = localStorage.getItem(`${GUIDE_STORAGE}-${skitId}`)
-    return r ? JSON.parse(r) : {}
-  } catch {
-    return {}
-  }
-}
-
-function saveGuideProgress(skitId: string, completed: Record<number, boolean>) {
-  localStorage.setItem(`${GUIDE_STORAGE}-${skitId}`, JSON.stringify(completed))
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   DAY TRACKING — per-skit start date
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-const STUDY_START_STORAGE = 'skit-study-start'
-
-function loadStudyStart(skitId: string): string | null {
-  try {
-    return localStorage.getItem(`${STUDY_START_STORAGE}-${skitId}`)
-  } catch {
-    return null
-  }
-}
-
-function saveStudyStart(skitId: string, date: string) {
-  localStorage.setItem(`${STUDY_START_STORAGE}-${skitId}`, date)
-}
-
-export function getDayNumber(skitId: string): number {
-  let start = loadStudyStart(skitId)
-  if (!start) {
-    start = new Date().toISOString().split('T')[0]
-    saveStudyStart(skitId, start)
-  }
-  const startDate = new Date(start)
+/** Day 1 is the day this text's study started (from the study state service). */
+export function getDayNumber(studyStart: string): number {
+  const startDate = new Date(studyStart)
   const today = new Date()
   today.setHours(0, 0, 0, 0)
   startDate.setHours(0, 0, 0, 0)
@@ -213,17 +174,20 @@ export function StudyGuide() {
 
   const [open, setOpen] = useState(true) // open by default: it is the first tool you land on
   const [openPhases, setOpenPhases] = useState<Record<number, boolean>>({ 1: true })
-  const [completed, setCompleted] = useState<Record<number, boolean>>(() => loadGuideProgress(skitId))
+  const { studyStateService } = useServices()
+  const syncVersion = useStudyStateVersion()
+  const [completed, setCompleted] = useState<Record<number, boolean>>(() => studyStateService.getGuide(skitId))
 
   const togglePhase = (id: number) => setOpenPhases(p => ({ ...p, [id]: !p[id] }))
 
-  // Persist on change
-  useEffect(() => { saveGuideProgress(skitId, completed) }, [completed, skitId])
-  // Reset when skit changes
-  useEffect(() => { setCompleted(loadGuideProgress(skitId)) }, [skitId])
+  // Re-read when the text changes or the account's copy arrives
+  useEffect(() => { setCompleted(studyStateService.getGuide(skitId)) }, [skitId, syncVersion, studyStateService])
 
+  // Save at the moment a step is ticked, under the text it was ticked for
   const toggleStep = (step: number) => {
-    setCompleted(prev => ({ ...prev, [step]: !prev[step] }))
+    const next = { ...completed, [step]: !completed[step] }
+    setCompleted(next)
+    studyStateService.saveGuide(skitId, next)
   }
 
   const navigateToTool = (tool: ToolId) => {

@@ -1,15 +1,20 @@
 import { useApp } from '@/context/AppContext'
 import { useSkitContext } from '@/context/SkitContext'
-import { STUDY_STEPS, PHASES, loadGuideProgress, getDayNumber, getTodaySteps } from '@/components/tools/StudyGuide'
+import { STUDY_STEPS, PHASES, getDayNumber, getTodaySteps } from '@/components/tools/StudyGuide'
+import { useServices } from '@/services/ServiceProvider'
+import { useStudyStateVersion } from '@/services/useStudyStateVersion'
 import type { ToolId } from '@/types/tools'
 
 export function TodayGoal() {
   const { setActiveTool } = useApp()
   const { skitId } = useSkitContext()
 
-  const day = getDayNumber(skitId)
+  const { studyStateService } = useServices()
+  useStudyStateVersion() // re-render when the account's copy arrives
+
+  const day = getDayNumber(studyStateService.getStudyStart(skitId))
   const { startStep, endStep, label } = getTodaySteps(day)
-  const guideProgress = loadGuideProgress(skitId)
+  const guideProgress = studyStateService.getGuide(skitId)
   const todaySteps = STUDY_STEPS.filter(s => s.step >= startStep && s.step <= endStep)
   const nextStep = todaySteps.find(s => !guideProgress[s.step]) || todaySteps[0]
   const todayDone = todaySteps.filter(s => guideProgress[s.step]).length

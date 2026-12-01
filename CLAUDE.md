@@ -10,7 +10,7 @@ Build and run Memoria with Patrick: a loop to memorize something, keep coming ba
 - Truth: the Memoria page in Notion (https://app.notion.com/p/37a982b1fd6d81059ddadc46b871a3f7). Its Deliverables and Inbox views are the work queue.
 - App: https://memoria-woad.vercel.app · Vercel project `memoria`, deploys from `main`
 - Code: https://github.com/pbpieper/memoria, one branch, `main` (skit-trainer = archived predecessor)
-- Data: Supabase project Shuji (`pdcrvpggskryptsdvnpe`), shared with another app (Nabu). Only touch Memoria's tables (`skits`, `ladder_progress`, plus the user's own `profiles`/`progress` rows through the app).
+- Data: Supabase project Shuji (`pdcrvpggskryptsdvnpe`), shared with another app (Nabu). Memoria's tables: `skits`, `ladder_progress`, `challenge_attempts`, `stars`, `goals`, `tasks`, `streaks`, `mem_feedback`, `mem_skit_state`, plus the user's own `profiles`/`progress` rows through the app. It also reads/writes `patch_notes`, `deploy_log`, `app_registry` (slug `skit-trainer`) at change-over. Shared objects (`profiles`, `handle_new_user`, auth settings) affect Nabu too: ask first.
 - Design: https://claude.ai/design/p/e3fd5b10-8d20-4984-bf4e-9d8cbcc847fe?file=Exercise+Lab.dc.html
 
 ## Rules
@@ -28,9 +28,11 @@ npm run build  # tsc -b + vite build; run before every push
 ```
 Vite + React 19 + TypeScript + Tailwind v4. Env: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (without them the app runs local-only).
 
-- `src/services/`: components never call localStorage or Supabase directly; they use `useServices()`. `ServiceProvider.tsx` swaps local ↔ Supabase services on sign-in/out.
+- `src/services/`: components never call localStorage or Supabase directly; they use `useServices()`. `ServiceProvider.tsx` swaps local ↔ Supabase services on sign-in/out. Exceptions, device-only on purpose: theme, the AuthGuard choice, the unsent feedback draft, the What's New "seen" marker.
+- Notes and Study Guide progress: `studyStateService`. Screens read the device copy (`services/local/studyStateCache.ts`, instant); signed in, saves also go to `mem_skit_state` and `pull()` on sign-in merges both ways (never drops a note). `useStudyStateVersion()` re-renders after a pull.
+- Creative Hub is off on the live site: only `npm run dev` or `VITE_CREATIVE_HUB=1` contacts localhost:8420 (`HUB_ENABLED` in `creativeHub.ts`).
 - `src/components/auth/`: `AuthGuard` (choice screen: "Sign in to sync" or "Continue without account", saved on this device only), `AccountButton` in the header (sign in / sign out). `dataMigration.ts` copies local data to the account once at first sign-in.
-- `src/components/tools/`: practice tools. To add one: create the component, add it to `METHODS` in `src/data/methods.ts`, add the id to `ToolId` in `src/types/tools.ts`, add a case in `AppShell.tsx`'s tool switch.
+- `src/components/tools/`: practice tools. To add one: create the component, add it to `METHODS` in `src/data/methods.ts`, add the id to `ToolId` in `src/types/tools.ts`, add a case in `AppShell.tsx`'s tool switch, and add the id to `ACTIVE_TOOL_IDS` in `methods.ts` or it won't show. Hidden tools keep their code; `HIDDEN_TOOL_REDIRECT` sends old links to a shown tool.
 - `src/data/skit-parser.ts`: `parseSkitFromText()`, where `SPEAKER: line` marks speakers and blank lines split chunks.
 - `supabase/migrations/`: schema for Memoria's tables. `skits.id` is TEXT with no default, so the client generates it.
-- Optional: Creative Hub (local AI backend, localhost:8420, `src/services/creativeHub.ts`) for TTS/images/LLM; the app works without it.
+- Optional: Creative Hub (local AI backend, localhost:8420, `src/services/creativeHub.ts`) for TTS/images/LLM; the app works without it, and the live site never contacts it.

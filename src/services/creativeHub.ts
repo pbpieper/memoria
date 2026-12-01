@@ -8,6 +8,12 @@
 
 const BASE_URL = 'http://localhost:8420'
 
+/**
+ * The hub only runs on Patrick's Mac. The live site never contacts it, so visitors'
+ * browsers don't reach for localhost. On in `npm run dev`, or with VITE_CREATIVE_HUB=1.
+ */
+export const HUB_ENABLED = import.meta.env.DEV || import.meta.env.VITE_CREATIVE_HUB === '1'
+
 // ── Types ──────────────────────────────────────────────
 
 export interface HubJob {
@@ -192,6 +198,7 @@ export async function getHubStatus() {
  * Non-throwing — returns false if down.
  */
 export async function isHubAvailable(): Promise<boolean> {
+  if (!HUB_ENABLED) return false
   try {
     await fetch(`${BASE_URL}/health`, { signal: AbortSignal.timeout(2000) })
     return true

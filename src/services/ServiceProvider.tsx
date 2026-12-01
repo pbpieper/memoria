@@ -8,6 +8,7 @@ import type {
   ITaskService,
   ILadderService,
   IFeedbackService,
+  IStudyStateService,
 } from '@/services/types'
 
 // Local implementations
@@ -19,6 +20,7 @@ import { LocalGoalService } from '@/services/local/LocalGoalService'
 import { LocalTaskService } from '@/services/local/LocalTaskService'
 import { LocalLadderService } from '@/services/local/LocalLadderService'
 import { LocalFeedbackService } from '@/services/local/LocalFeedbackService'
+import { LocalStudyStateService } from '@/services/local/LocalStudyStateService'
 
 // Supabase implementations
 import { SupabaseSkitService } from '@/services/supabase/SupabaseSkitService'
@@ -29,6 +31,7 @@ import { SupabaseGoalService } from '@/services/supabase/SupabaseGoalService'
 import { SupabaseTaskService } from '@/services/supabase/SupabaseTaskService'
 import { SupabaseLadderService } from '@/services/supabase/SupabaseLadderService'
 import { SupabaseFeedbackService } from '@/services/supabase/SupabaseFeedbackService'
+import { SupabaseStudyStateService } from '@/services/supabase/SupabaseStudyStateService'
 
 import { isSupabaseAvailable, supabase } from '@/services/supabase/client'
 
@@ -41,6 +44,7 @@ export interface Services {
   taskService: ITaskService
   ladderService: ILadderService
   feedbackService: IFeedbackService
+  studyStateService: IStudyStateService
   isOnline: boolean
 }
 
@@ -67,6 +71,7 @@ function createLocalServices(): Services {
     taskService: new LocalTaskService(),
     ladderService: new LocalLadderService(),
     feedbackService: createFeedbackService(),
+    studyStateService: new LocalStudyStateService(),
     isOnline: false,
   }
 }
@@ -81,6 +86,7 @@ function createSupabaseServices(): Services {
     taskService: new SupabaseTaskService(),
     ladderService: new SupabaseLadderService(),
     feedbackService: createFeedbackService(),
+    studyStateService: new SupabaseStudyStateService(),
     isOnline: true,
   }
 }
@@ -112,6 +118,11 @@ export function ServiceProvider({ children }: { children: ReactNode }) {
     // Otherwise → local services (works offline, no env vars, or not logged in)
     return createLocalServices()
   }, [isAuthenticated])
+
+  // On sign-in, bring this account's notes and Study Guide progress onto this device
+  useEffect(() => {
+    services.studyStateService.pull().catch(e => console.warn('[StudyState] sync failed:', e))
+  }, [services])
 
   return (
     <ServiceContext.Provider value={services}>

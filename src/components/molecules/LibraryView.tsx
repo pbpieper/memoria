@@ -6,7 +6,8 @@ import { useServices } from '@/services/ServiceProvider'
 import { InlineTags } from '@/components/molecules/InlineTags'
 import { SEED_SKITS } from '@/data/skits'
 import { buildShareUrl } from '@/lib/sharing'
-import { loadGuideProgress } from '@/components/tools/StudyGuide'
+import { studyStateCache } from '@/services/local/studyStateCache'
+import { useStudyStateVersion } from '@/services/useStudyStateVersion'
 import { loadLastPracticed } from '@/services/local/practiceLog'
 import type { Skit } from '@/types/skit'
 import clsx from 'clsx'
@@ -39,7 +40,7 @@ function countWords(skit: Skit): number {
 }
 
 function getGuideCompletionPct(skitId: string): number {
-  const guide = loadGuideProgress(skitId)
+  const guide = studyStateCache.getGuide(skitId)
   const total = 17
   const done = Object.values(guide).filter(Boolean).length
   return total > 0 ? Math.round((done / total) * 100) : 0
@@ -50,6 +51,7 @@ function getGuideCompletionPct(skitId: string): number {
    ═══════════════════════════════════════════════════════════════════════════ */
 
 function GuideProgressBadge({ skitId }: { skitId: string }) {
+  useStudyStateVersion() // re-read when the account's copy arrives
   const pct = getGuideCompletionPct(skitId)
   if (pct === 0) return null
   return (
